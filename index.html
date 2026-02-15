@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Банкомат Дружбы — Узнать кто</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://widget.cloudpayments.ru/bundles/cloudpayments.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #1a1a1a;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .atm-card {
+      background: #2a2a2a;
+      border-radius: 20px;
+      padding: 28px 22px;
+      max-width: 360px;
+      width: 100%;
+      text-align: center;
+      border: 1px solid #3a3a3a;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+    }
+
+    .atm-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: #e0e0e0;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 20px;
+    }
+
+    /* Экран банкомата */
+    .atm-screen {
+      background: #0d2b1a;
+      border-radius: 10px;
+      padding: 20px 16px;
+      margin-bottom: 20px;
+      border: 3px solid #1a4a2a;
+      box-shadow: inset 0 0 20px rgba(0,180,80,0.15);
+    }
+
+    .screen-label {
+      font-size: 11px;
+      color: #4a9a5a;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .screen-value-blur {
+      font-size: 26px;
+      font-weight: 800;
+      color: #5cdb6b;
+      filter: blur(6px);
+      user-select: none;
+      letter-spacing: 2px;
+      margin-bottom: 4px;
+    }
+
+    .screen-hint {
+      font-size: 12px;
+      color: #3a7a4a;
+      margin-top: 8px;
+    }
+
+    /* Чек */
+    .receipt {
+      background: #f5f0e8;
+      border-radius: 6px 6px 0 0;
+      padding: 16px 18px 20px;
+      margin-bottom: 20px;
+      text-align: left;
+      position: relative;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+
+    .receipt::after {
+      content: '';
+      display: block;
+      position: absolute;
+      bottom: -10px;
+      left: 0;
+      right: 0;
+      height: 10px;
+      background: repeating-linear-gradient(
+        -45deg,
+        #f5f0e8,
+        #f5f0e8 5px,
+        transparent 5px,
+        transparent 10px
+      );
+    }
+
+    .receipt-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #333;
+      letter-spacing: 2px;
+      text-align: center;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #ccc;
+      padding-bottom: 8px;
+    }
+
+    .receipt-row {
+      margin-bottom: 10px;
+    }
+
+    .receipt-label {
+      font-size: 10px;
+      color: #888;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .receipt-value-blur {
+      font-size: 16px;
+      font-weight: 700;
+      color: #1a1a1a;
+      filter: blur(5px);
+      user-select: none;
+    }
+
+    .receipt-status {
+      font-size: 13px;
+      color: #555;
+      font-style: italic;
+    }
+
+    /* Кнопка оплаты */
+    .pay-btn {
+      background: linear-gradient(135deg, #1a6b3a, #2aab5a);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 16px 24px;
+      font-size: 17px;
+      font-weight: 700;
+      width: 100%;
+      cursor: pointer;
+      margin-bottom: 10px;
+      letter-spacing: 0.5px;
+      transition: opacity 0.2s;
+    }
+
+    .pay-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .pay-note {
+      font-size: 12px;
+      color: #666;
+    }
+
+    /* После оплаты */
+    .result-block { display: none; }
+
+    .success-screen {
+      background: #0d2b1a;
+      border-radius: 10px;
+      padding: 24px 16px;
+      margin-bottom: 20px;
+      border: 3px solid #1a4a2a;
+    }
+
+    .success-icon { font-size: 48px; margin-bottom: 12px; }
+
+    .success-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: #5cdb6b;
+      margin-bottom: 8px;
+    }
+
+    .success-sub {
+      font-size: 14px;
+      color: #4a9a5a;
+    }
+  </style>
+</head>
+<body>
+  <div class="atm-card">
+
+    <!-- До оплаты -->
+    <div id="before-pay">
+      <div class="atm-title">🏧 Банкомат Дружбы</div>
+
+      <div class="atm-screen">
+        <div class="screen-label">Баланс дружбы</div>
+        <div class="screen-value-blur">██%</div>
+        <div class="screen-hint">Оплатите для получения результата</div>
+      </div>
+
+      <div class="receipt">
+        <div class="receipt-title">КВИТАНЦИЯ</div>
+        <div class="receipt-row">
+          <div class="receipt-label">Отправитель</div>
+          <div class="receipt-value-blur">████████</div>
+        </div>
+        <div class="receipt-row">
+          <div class="receipt-label">Статус чека</div>
+          <div class="receipt-status">Имя скрыто до оплаты</div>
+        </div>
+      </div>
+
+      <button class="pay-btn" id="pay-btn" onclick="startPayment()">
+        👀 Узнать за 99 ₽
+      </button>
+      <p class="pay-note">Безопасная оплата через CloudPayments</p>
+    </div>
+
+    <!-- После оплаты -->
+    <div class="result-block" id="after-pay">
+      <div class="atm-title">🏧 Банкомат Дружбы</div>
+      <div class="success-screen">
+        <div class="success-icon">✅</div>
+        <div class="success-title">Оплата прошла!</div>
+        <div class="success-sub">Имя придёт в бот через несколько секунд</div>
+      </div>
+      <p class="pay-note">Проверь чат с ботом!</p>
+    </div>
+
+  </div>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    const params = new URLSearchParams(window.location.search);
+    const completionId = params.get('completion_id');
+    const testId = params.get('test_id');
+    const isFake = params.get('fake') === '1';
+    const fakeUsername = decodeURIComponent(params.get('username') || '');
+    const ownerId = params.get('owner_id') || '';
+    const userId = tg.initDataUnsafe?.user?.id || '';
+
+    function startPayment() {
+      const btn = document.getElementById('pay-btn');
+      btn.disabled = true;
+      btn.textContent = '⏳ Открываем оплату...';
+
+      const widget = new cp.CloudPayments();
+      widget.pay('charge',
+        {
+          publicId: 'pk_3328e84bd480c31d56980b8389456',
+          description: 'Узнать кто прошёл тест на дружбу',
+          amount: 99,
+          currency: 'RUB',
+          invoiceId: 'comp_' + (completionId || 'fake') + '_' + Date.now(),
+          accountId: String(isFake ? ownerId : userId),
+          data: {
+            completion_id: completionId,
+            test_id: testId,
+            user_id: isFake ? ownerId : String(userId),
+            fake: isFake ? '1' : '0',
+            username: fakeUsername
+          }
+        },
+        {
+          onSuccess: function(options) { showSuccess(); },
+          onFail: function(reason, options) {
+            btn.disabled = false;
+            btn.textContent = '👀 Узнать за 99 ₽';
+          }
+        }
+      );
+    }
+
+    function showSuccess() {
+      document.getElementById('before-pay').style.display = 'none';
+      document.getElementById('after-pay').style.display = 'block';
+      setTimeout(function() { tg.close(); }, 4000);
+    }
+  </script>
+</body>
+</html>
